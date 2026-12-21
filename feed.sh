@@ -15,7 +15,7 @@
 
 set -e
 
-FEED_BASE="${NIKKI_FEED_URL:-https://morningstar2808.github.io/OpenWrt-nikki}"
+FEED_BASE="${NIKKI_FEED_URL:-https://chrysos-blood.github.io/OpenWrt-nikki}"
 
 FEED_BASE="${FEED_BASE%/}"
 

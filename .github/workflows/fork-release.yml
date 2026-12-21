@@ -153,6 +153,7 @@ jobs:
           rm -f feed_nikki_*.tar.gz
           printf '%s\n' "$KEY_BUILD_PUB" > public/key-build.pub
           printf '%s\n' "$PUBLIC_KEY" > public/public-key.pem
+          cp index.html public/index.html
           tar -c -z -f feed.tar.gz public
           ls -l ./*.tar.gz
 
