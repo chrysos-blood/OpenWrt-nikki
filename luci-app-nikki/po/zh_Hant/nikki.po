@@ -125,7 +125,7 @@ msgstr "選擇設定檔"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/log.js:29
 msgid "Clear At Stop"
-msgstr ""
+msgstr "停止時清空"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/log.js:58
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/log.js:91
@@ -425,7 +425,7 @@ msgstr "用於混入的檔案"
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:103
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/editor.js:33
 msgid "File:"
-msgstr "檔案:"
+msgstr "檔案："
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:423
 msgid "Force Sniff Domain Name"
@@ -645,15 +645,15 @@ msgstr "可開啟檔案數量軟限制"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:140
 msgid "Number of Processes Hard Limit"
-msgstr ""
+msgstr "進程數硬限制"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:137
 msgid "Number of Processes Soft Limit"
-msgstr ""
+msgstr "進程數軟限制"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:89
 msgid "Open Dashboard"
-msgstr "開啟儀表板"
+msgstr "開啟面板"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:52
 msgid "Outbound Interface"
@@ -749,7 +749,7 @@ msgstr "代理設定"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/editor.js:45
 msgid "Proxy Provider:"
-msgstr "代理提供者:"
+msgstr "代理提供者："
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:135
 msgid "RLIMIT Config"
@@ -802,7 +802,7 @@ msgstr "規則模式"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/editor.js:41
 msgid "Rule Provider:"
-msgstr "規則提供者:"
+msgstr "規則提供者："
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:547
 msgid "Rule Set"
@@ -907,7 +907,7 @@ msgstr "訂閱"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/profile.js:66
 msgid "Subscription Info Url"
-msgstr "訂閱信息連結"
+msgstr "訂閱資訊連結"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/profile.js:34
 msgid "Subscription Name"
@@ -920,7 +920,7 @@ msgstr "訂閱連結"
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:107
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/editor.js:37
 msgid "Subscription:"
-msgstr "訂閱:"
+msgstr "訂閱："
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:75
 msgid "TCP Concurrent"
@@ -974,7 +974,7 @@ msgstr "總計"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:38
 msgid "Transparent Proxy with Mihomo on OpenWrt."
-msgstr "在 OpenWrt 上使用 Mihomo 進行透明代理."
+msgstr "在 OpenWrt 上使用 Mihomo 進行透明代理。"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:347
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:481
@@ -1084,7 +1084,7 @@ msgstr "更新時間"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:83
 msgid "Update Dashboard"
-msgstr "更新儀表板"
+msgstr "更新面板"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:524
 msgid "Update Interval"

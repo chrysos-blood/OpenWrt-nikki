@@ -69,7 +69,7 @@ msgstr "Настройки приложения"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/log.js:54
 msgid "App Log"
-msgstr "Лог приложения"
+msgstr "Журнал приложения"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:43
 msgid "App Version"
@@ -125,12 +125,12 @@ msgstr "Выбрать профиль"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/log.js:29
 msgid "Clear At Stop"
-msgstr ""
+msgstr "Очищать при остановке"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/log.js:58
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/log.js:91
 msgid "Clear Log"
-msgstr "Очистить лог"
+msgstr "Очистить журнал"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/proxy.js:182
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/proxy.js:187
@@ -139,7 +139,7 @@ msgstr "Часто используемые порты"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/log.js:87
 msgid "Core Log"
-msgstr "Лог ядра"
+msgstr "Журнал ядра"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:125
 msgid "Core Only"
@@ -176,7 +176,7 @@ msgstr "Режим DNS"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/log.js:120
 msgid "Debug Log"
-msgstr "Отладочный лог"
+msgstr "Отладочный журнал"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:553
 msgid "Destination IP"
@@ -286,7 +286,7 @@ msgstr "Редактировать учётные данные"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:222
 msgid "Edit DNS Hijacks"
-msgstr "Редактировать подмену DNS"
+msgstr "Редактировать перехват DNS"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:273
 msgid "Edit Fake-IP Filters"
@@ -563,7 +563,7 @@ msgstr "Настройки журнала"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:29
 msgid "Log Level"
-msgstr "Уровень логирования"
+msgstr "Уровень журнала"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:205
 msgid "MTU"
@@ -645,11 +645,11 @@ msgstr "Мягкий лимит открытых файлов"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:140
 msgid "Number of Processes Hard Limit"
-msgstr ""
+msgstr "Жесткий лимит количества процессов"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:137
 msgid "Number of Processes Soft Limit"
-msgstr ""
+msgstr "Мягкий лимит количества процессов"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:89
 msgid "Open Dashboard"
@@ -661,7 +661,7 @@ msgstr "Исходящий интерфейс"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:166
 msgid "Overwrite Authentication"
-msgstr "Заменить учётные данные"
+msgstr "Переопределить учётные данные"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:219
 msgid "Overwrite DNS Hijack"
@@ -697,7 +697,7 @@ msgstr "Переопределить политику DNS-серверов"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:356
 msgid "Overwrite Proxy Server Nameserver Policy"
-msgstr "Перезаписать политику DNS-сервера прокси"
+msgstr "Переопределить политику DNS-сервера прокси"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:434
 msgid "Overwrite Sniff By Protocol"

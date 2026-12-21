@@ -283,28 +283,20 @@ start_service() {
 
 	procd_close_instance
 	# cron
-	local reload_cron; reload_cron=0
 	## clear cron
 	if grep -q "#nikki" "/etc/crontabs/root"; then
 		log "App" "Clear cron."
 		sed -i "/#nikki/d" "/etc/crontabs/root" > /dev/null 2>&1
-		reload_cron=1
 	fi
 	## add restart cron if needed
 	if [ "$scheduled_restart" = 1 ] && [ -n "$scheduled_restart_cron" ]; then
 		log "App" "Set scheduled restart."
 		echo "$scheduled_restart_cron /etc/init.d/nikki restart #nikki scheduled restart" >> "/etc/crontabs/root"
-		reload_cron=1
 	fi
 	## add log scheduled clear cron if needed
 	if [ "$log_scheduled_clear" = 1 ] && [ -n "$log_scheduled_clear_cron" ]; then
 		log "App" "Set log scheduled clear."
 		echo "$log_scheduled_clear_cron /etc/init.d/nikki clear_logs #nikki log scheduled clear" >> "/etc/crontabs/root"
-		reload_cron=1
-	fi
-	## reload cron if needed
-	if [ "$reload_cron" = 1 ]; then
-		/etc/init.d/cron restart
 	fi
 	# set started flag
 	touch "$STARTED_FLAG_PATH"
@@ -365,6 +357,9 @@ service_started() {
 	local dns_mode; dns_mode=$(yq -M '.dns.enhanced-mode // ""' "$RUN_PROFILE_PATH")
 	local fake_ip6_range; fake_ip6_range=$(yq -M '.dns.fake-ip-range6 // ""' "$RUN_PROFILE_PATH")
 	local tun_device; tun_device=$(yq -M "(.tun | select(.enable) | .device) // (.listeners[] | select(.name == \"$tun_listener_name\" and .type == \"tun\") | .device)" "$RUN_PROFILE_PATH")
+	# save the active tun device for firewall include and hotplug
+	uci_set nikki routing tun_device "$tun_device"
+	uci_commit nikki
 	if [ "$core_only" = 0 ]; then
 		# proxy
 		log "Proxy" "Enabled."
@@ -447,6 +442,7 @@ service_started() {
 			log "Proxy" "Hijack failed."
 			log "App" "Exit."
 		fi
+		touch "$HIJACKED_FLAG_PATH"
 	fi
 }
 
@@ -494,6 +490,7 @@ cleanup() {
 	# delete dummy device
 	ip -6 link del "$dummy_device" > /dev/null 2>&1
 	# delete hijack
+	rm "$HIJACKED_FLAG_PATH" > /dev/null 2>&1
 	nft delete table inet nikki > /dev/null 2>&1
 	local handles handle
 	handles=$(nft --json list table inet fw4 | jsonfilter -q -e "@['nftables'][*]['rule']" | jsonfilter -q -a -e "@[@['chain']='input']" | jsonfilter -q -a -e "@[@['comment']='nikki']" | jsonfilter -q -a -e "@[*]['handle']")
@@ -517,7 +514,6 @@ cleanup() {
 	# delete cron
 	if grep -q "#nikki" "/etc/crontabs/root"; then
 		sed -i "/#nikki/d" "/etc/crontabs/root" > /dev/null 2>&1
-		/etc/init.d/cron restart
 	fi
 }
 
@@ -640,6 +636,11 @@ update_subscription() {
 	if [ -z "$subscription_section" ]; then
 		return
 	fi
+	# check if subscription section exists
+	if [ "$(uci_get "nikki" "$subscription_section")" != "subscription" ]; then
+		log "Profile" "Subscription section '$subscription_section' does not exist."
+		return
+	fi
 	# load config
 	config_load nikki
 	# get subscription config
@@ -648,15 +649,6 @@ update_subscription() {
 	config_get subscription_info_url "$subscription_section" "info_url"
 	config_get subscription_url "$subscription_section" "url"
 	config_get subscription_user_agent "$subscription_section" "user_agent"
-	# reset subscription info
-	uci_remove "nikki" "$subscription_section" "expire" > /dev/null 2>&1
-	uci_remove "nikki" "$subscription_section" "upload" > /dev/null 2>&1
-	uci_remove "nikki" "$subscription_section" "download" > /dev/null 2>&1
-	uci_remove "nikki" "$subscription_section" "total" > /dev/null 2>&1
-	uci_remove "nikki" "$subscription_section" "used" > /dev/null 2>&1
-	uci_remove "nikki" "$subscription_section" "avaliable" > /dev/null 2>&1
-	uci_remove "nikki" "$subscription_section" "update" > /dev/null 2>&1
-	uci_remove "nikki" "$subscription_section" "success" > /dev/null 2>&1
 	# update subscription
 	log "Profile" "Update subscription: $subscription_name."
 	local success
@@ -705,6 +697,15 @@ update_subscription() {
 	if [ "$success" = 1 ]; then
 		log "Profile" "Subscription update successful."
 		if [ -f "$subscription_info_file" ]; then
+			# reset subscription info only after a successful update
+			uci_remove "nikki" "$subscription_section" "expire" > /dev/null 2>&1
+			uci_remove "nikki" "$subscription_section" "upload" > /dev/null 2>&1
+			uci_remove "nikki" "$subscription_section" "download" > /dev/null 2>&1
+			uci_remove "nikki" "$subscription_section" "total" > /dev/null 2>&1
+			uci_remove "nikki" "$subscription_section" "used" > /dev/null 2>&1
+			uci_remove "nikki" "$subscription_section" "avaliable" > /dev/null 2>&1
+			uci_remove "nikki" "$subscription_section" "update" > /dev/null 2>&1
+			uci_remove "nikki" "$subscription_section" "success" > /dev/null 2>&1
 			local subscription_expire subscription_upload subscription_download subscription_total subscription_used subscription_avaliable
 			subscription_expire=$(grep -i "subscription-userinfo: " "$subscription_info_file" | grep -i -o -E "expire=[[:digit:]]+" | cut -d '=' -f 2)
 			subscription_upload=$(grep -i "subscription-userinfo: " "$subscription_info_file" | grep -i -o -E "upload=[[:digit:]]+" | cut -d '=' -f 2)
