@@ -35,7 +35,7 @@ Tags with a suffix (`v1.27.0-rc1`) are published as pre-releases, tags without o
 wget -O - https://github.com/Morningstar2808/OpenWrt-nikki/raw/refs/heads/main/install.sh | ash
 ```
 
-The script detects the router's architecture and OpenWrt branch, downloads the matching asset from the latest release (pre-releases included) and installs it. Running it again is the update path — and it is safe to repeat: only packages whose version differs from what is installed are touched, so an unchanged run leaves the service alone instead of restarting it.
+The script detects the router's architecture and OpenWrt branch, downloads the matching asset from the latest stable release and installs it. A pre-release is used only with `--pre` or `--tag`. Running the script again is the update path, and it is safe to repeat: only packages whose version differs from what is installed are touched, so an unchanged run leaves the service alone instead of restarting it.
 
 LuCI translations are not installed by default — the interface stays English. The script prints which translations the build contains.
 
@@ -49,11 +49,13 @@ wget -O - .../install.sh | ash -s -- --lang "ru zh-cn"
 wget -O - .../install.sh | ash -s -- --tag v1.27.0-rc2 --repo owner/repo
 # reinstall, even if versions match
 wget -O - .../install.sh | ash -s -- --force
+# this pre-release, plus both optional cores
+wget -O - .../install.sh | ash -s -- --pre --with-prizrak
 # help
 wget -O - .../install.sh | ash -s -- --help
 ```
 
-The core is always `mihomo-meta`, built from MetaCubeX's tagged releases.
+The default core is `mihomo-meta`, built from the MetaCubeX git tag. `prizrak-core` and `prizrak-kroha` are optional packages built from the Prizrak-Core git tag `v1.19.35-r1` (not from upstream release binaries). The installer skips them unless `--with-prizrak` is set. In LuCI, App Config → Core chooses which installed binary runs. Kroha has no gVisor and no Tailscale, ZeroTier, EasyTier, OpenVPN, MASQUE, Mieru, Sudoku, TrustTunnel, ShadowQUIC, Snell, ShadowsocksR or AnyTLS; with Kroha set the TUN stack to `system` or `mips`. `/usr/bin/mihomo` stays the Mihomo package.
 
 ### Manual Installation
 
@@ -65,8 +67,9 @@ If the script cannot be used:
 # 2. Download nikki_<arch>-<branch>.tar.gz from the Releases page
 # 3. Unpack and install
 tar -x -z -f nikki_<arch>-<branch>.tar.gz
-opkg install ./*.ipk                      # OpenWrt 24.10
-apk add --allow-untrusted ./*.apk         # OpenWrt 25.12
+# Default set. prizrak-core and prizrak-kroha are optional.
+opkg install ./mihomo-meta_*.ipk ./nikki_*.ipk ./luci-app-nikki_*.ipk   # OpenWrt 24.10
+apk add --allow-untrusted ./mihomo-meta-*.apk ./nikki-*.apk ./luci-app-nikki-*.apk   # OpenWrt 25.12
 ```
 
 ## Uninstall & Reset

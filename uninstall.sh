@@ -10,12 +10,16 @@ if [ -x "/bin/opkg" ]; then
 	[ -n "$i18n" ] && opkg remove $i18n
 	opkg remove luci-app-nikki
 	opkg remove nikki
+	opkg remove prizrak-kroha
+	opkg remove prizrak-core
 	opkg remove mihomo-meta
 elif [ -x "/usr/bin/apk" ]; then
 	i18n="$(apk list --installed --manifest 'luci-i18n-nikki-*' | cut -d ' ' -f 1)"
 	[ -n "$i18n" ] && apk del $i18n
 	apk del luci-app-nikki
 	apk del nikki
+	apk del prizrak-kroha
+	apk del prizrak-core
 	apk del mihomo-meta
 fi
 # remove config

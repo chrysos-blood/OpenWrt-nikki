@@ -63,7 +63,7 @@ jobs:
           FEEDNAME: nikki
           # mihomo-meta указан явно: у nikki зависимость на виртуальный +mihomo,
           # без явного выбора SDK берёт первого провайдера по алфавиту.
-          PACKAGES: mihomo-meta nikki luci-app-nikki
+          PACKAGES: mihomo-meta prizrak-core prizrak-kroha nikki luci-app-nikki
           INDEX: 1
           KEY_BUILD: ${{ secrets.KEY_BUILD }}
           PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}

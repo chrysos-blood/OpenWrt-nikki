@@ -1,0 +1,84 @@
+name: pre-release-checks
+
+# Lightweight checks that must pass before a v* tag starts fork-release.
+# fork-release itself is the package build; this workflow does not compile Go.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - "cursor/**"
+
+jobs:
+  syntax:
+    name: syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+
+      - name: shell syntax
+        run: |
+          set -eu
+          sh -n install.sh
+          sh -n uninstall.sh
+          sh -n nikki/files/nikki.init
+          sh -n nikki/files/uci-defaults/migrate.sh
+          sh -n nikki/files/scripts/include.sh
+
+  packaging:
+    name: packaging
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+
+      - name: source packages and release wiring
+        run: |
+          set -eu
+          test "$(sed -n 's/^PKG_VERSION:=//p' luci-app-nikki/Makefile)" = "1.27.6"
+          for f in prizrak-core/Makefile prizrak-kroha/Makefile; do
+            grep -q '^PKG_SOURCE_PROTO:=git$' "$f"
+            grep -q '^PKG_SOURCE_URL:=https://github.com/legiz-ru/Prizrak-Core.git$' "$f"
+            grep -q '^PKG_SOURCE_VERSION:=v1.19.35-r1$' "$f"
+            grep -q '^PKG_MAINTAINER:=Demiurg$' "$f"
+            if grep -E '^([[:space:]]*)?(PROVIDES|ALTERNATIVES|CONFLICTS):=' "$f"; then
+              echo "::error::$f must not provide or replace /usr/bin/mihomo"
+              exit 1
+            fi
+            if grep -E 'releases/download|\.gz' "$f" | grep -v 'PKG_SOURCE:='; then
+              echo "::error::$f must not pack an upstream release archive"
+              exit 1
+            fi
+          done
+          grep -q '^GO_PKG_TAGS:=with_gvisor$' prizrak-core/Makefile
+          grep -q 'with_low_memory,no_tailscale,no_zerotier,no_easytier,no_openvpn,no_masque,no_mieru,no_sudoku,no_trusttunnel,no_shadowquic,no_snell,no_ssr,no_anytls' prizrak-kroha/Makefile
+          grep -q '/usr/libexec/prizrak-core' prizrak-core/Makefile
+          grep -q '/usr/libexec/prizrak-kroha' prizrak-kroha/Makefile
+          grep -q 'prizrak-core prizrak-kroha' .github/workflows/fork-release.yml
+          grep -q 'prizrak-core prizrak-kroha' .github/workflows/build-packages.yml
+
+  defaults:
+    name: defaults
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: default core and HWID
+        run: |
+          set -eu
+          git fetch origin main
+          git diff --exit-code origin/main -- \
+            nikki/files/scripts/include.sh \
+            luci-app-nikki/htdocs/luci-static/resources/view/nikki/profile.js
+          grep -q "option 'core' 'mihomo'" nikki/files/nikki.conf
+          grep -q 'PROG="/usr/bin/mihomo"' nikki/files/nikki.init
+          grep -q 'append_subscription_hwid_headers' nikki/files/nikki.init
+          grep -q 'x-hwid:' nikki/files/nikki.init
+          grep -q 'nikki_migrate_hwid' nikki/files/uci-defaults/migrate.sh
+          grep -q 'WITH_PRIZRAK="${NIKKI_WITH_PRIZRAK:-0}"' install.sh
+          grep -q 'prizrak-core' uninstall.sh
+          grep -q 'prizrak-kroha' uninstall.sh

@@ -122,6 +122,13 @@ return view.extend({
         o = s.option(form.Flag, 'test_profile', _('Test Profile'));
         o.rmempty = false;
 
+        o = s.option(form.ListValue, 'core', _('Core'));
+        o.rmempty = false;
+        o.value('mihomo', _('Mihomo'));
+        o.value('prizrak', _('Prizrak-Core'));
+        o.value('kroha', _('Prizrak Kroha'));
+        o.description = _('Mihomo is installed by default and remains selected. Prizrak-Core and Prizrak Kroha are optional packages. Kroha has no gVisor and no Tailscale, ZeroTier, EasyTier, OpenVPN, MASQUE, Mieru, Sudoku, TrustTunnel, ShadowQUIC, Snell, ShadowsocksR or AnyTLS. With Kroha, set the TUN stack to system or mips.');
+
         o = s.option(form.Flag, 'core_only', _('Core Only'));
         o.rmempty = false;
 

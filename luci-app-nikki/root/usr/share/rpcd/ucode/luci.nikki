@@ -24,7 +24,18 @@ const methods = {
 				}
 			}
 			let core = '';
-			process = popen('mihomo -v | grep Mihomo | cut -d " " -f 3');
+			let bin = '/usr/bin/mihomo';
+			let selected = popen('uci -q get nikki.config.core');
+			if (selected) {
+				let name = trim(selected.read('all'));
+				selected.close();
+				if (name == 'prizrak') {
+					bin = '/usr/libexec/prizrak-core';
+				} else if (name == 'kroha') {
+					bin = '/usr/libexec/prizrak-kroha';
+				}
+			}
+			process = popen(bin + ' -v | grep Mihomo | cut -d " " -f 3');
 			if (process) {
 				core = trim(process.read('all'));
 				process.close();

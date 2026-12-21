@@ -278,6 +278,9 @@ if [ -f "$IPKG_INSTROOT/lib/functions.sh" ]; then
 	config_foreach nikki_migrate_hwid "subscription"
 fi
 
+# since v1.27.6: selectable core. Missing value stays on mihomo.
+config_core=$(uci -q get nikki.config.core); [ -z "$config_core" ] && uci set nikki.config.core=mihomo
+
 # commit
 uci commit nikki
 
