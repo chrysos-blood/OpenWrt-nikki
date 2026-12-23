@@ -145,7 +145,9 @@ case "$DISTRIB_RELEASE" in
 		;;
 esac
 
-asset="nikki_${arch}-${branch}.tar.gz"
+# One archive per core. It holds the chosen core, nikki, and luci-app-nikki.
+# The other cores are not in that download.
+asset="nikki_${CORE}_${arch}-${branch}.tar.gz"
 
 if [ -x "/bin/opkg" ]; then
 	ext="ipk"
@@ -262,9 +264,7 @@ if [ -z "$members" ]; then
 	exit 1
 fi
 
-# Only the chosen core is extracted and installed. The release asset is one
-# archive per architecture, so that archive is still downloaded, then the
-# other core packages are left inside it.
+# The downloaded archive contains only the chosen core.
 core_file=""
 core_prefix=""
 case "$CORE" in

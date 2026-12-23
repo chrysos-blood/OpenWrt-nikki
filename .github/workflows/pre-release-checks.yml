@@ -42,7 +42,8 @@ jobs:
             grep -q '^PKG_SOURCE_URL:=https://github.com/legiz-ru/Prizrak-Core.git$' "$f"
             grep -q '^PKG_SOURCE_VERSION:=v1.19.35-r1$' "$f"
             grep -q '^PKG_MAINTAINER:=Demiurg$' "$f"
-            grep -q '^  PROVIDES:=mihomo$' "$f"
+            grep -q 'PROVIDES:=mihomo' "$f"
+            grep -q 'names mihomo-meta explicitly' "$f"
             if grep -E '^([[:space:]]*)?(ALTERNATIVES|CONFLICTS):=' "$f"; then
               echo "::error::$f must not replace /usr/bin/mihomo"
               exit 1
@@ -56,8 +57,16 @@ jobs:
           grep -q 'with_low_memory,no_tailscale,no_zerotier,no_easytier,no_openvpn,no_masque,no_mieru,no_sudoku,no_trusttunnel,no_shadowquic,no_snell,no_ssr,no_anytls' prizrak-kroha/Makefile
           grep -q '/usr/libexec/prizrak-core' prizrak-core/Makefile
           grep -q '/usr/libexec/prizrak-kroha' prizrak-kroha/Makefile
-          grep -q 'prizrak-core prizrak-kroha' .github/workflows/fork-release.yml
-          grep -q 'prizrak-core prizrak-kroha' .github/workflows/build-packages.yml
+          grep -q 'PACKAGES: mihomo-meta prizrak-core prizrak-kroha nikki luci-app-nikki' .github/workflows/fork-release.yml
+          grep -q 'PACKAGES: mihomo-meta prizrak-core prizrak-kroha nikki luci-app-nikki' .github/workflows/build-packages.yml
+          grep -q 'nikki_mihomo_' .github/workflows/fork-release.yml
+          grep -q 'nikki_prizrak_' .github/workflows/fork-release.yml
+          grep -q 'nikki_kroha_' .github/workflows/fork-release.yml
+          grep -q 'asset="nikki_${CORE}_${arch}-${branch}.tar.gz"' install.sh
+          if grep -q 'asset="nikki_${arch}-${branch}.tar.gz"' install.sh; then
+            echo "::error::installer must not download the archive that contains every core"
+            exit 1
+          fi
 
   defaults:
     name: defaults

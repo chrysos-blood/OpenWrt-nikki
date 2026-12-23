@@ -61,8 +61,10 @@ jobs:
         env:
           ARCH: ${{ matrix.arch }}-${{ matrix.branch }}
           FEEDNAME: nikki
-          # mihomo-meta указан явно: у nikki зависимость на виртуальный +mihomo,
-          # без явного выбора SDK берёт первого провайдера по алфавиту.
+          # mihomo-meta is named explicitly. nikki depends on virtual +mihomo,
+          # and prizrak-core and prizrak-kroha also provide mihomo so nikki can
+          # install when only the chosen core is present. Without this name the
+          # SDK may pick the first provider and skip mihomo-meta.
           PACKAGES: mihomo-meta prizrak-core prizrak-kroha nikki luci-app-nikki
           INDEX: 1
           KEY_BUILD: ${{ secrets.KEY_BUILD }}
@@ -76,19 +78,42 @@ jobs:
       - name: compress
         run: |
           set -eux
-          test -d "bin/packages/${{ matrix.arch }}/nikki"
-          tar -c -z -f "nikki_${{ matrix.arch }}-${{ matrix.branch }}.tar.gz" \
-            -C "bin/packages/${{ matrix.arch }}/nikki" .
+          src="bin/packages/${{ matrix.arch }}/nikki"
+          test -d "$src"
+          tar -c -z -f "nikki_${{ matrix.arch }}-${{ matrix.branch }}.tar.gz" -C "$src" .
+          # One archive per core. The installer downloads only the chosen one,
+          # so the other core packages stay out of that download.
+          pack_core() {
+            core="$1"
+            asset="$2"
+            stage="$(mktemp -d)"
+            found=0
+            for file in "$src"/${core}_*.ipk "$src"/${core}-*.apk \
+              "$src"/nikki_*.ipk "$src"/nikki-*.apk \
+              "$src"/luci-app-nikki_*.ipk "$src"/luci-app-nikki-*.apk \
+              "$src"/luci-i18n-nikki-*.ipk "$src"/luci-i18n-nikki-*.apk; do
+              [ -f "$file" ] || continue
+              cp -a "$file" "$stage/"
+              case "$(basename "$file")" in
+                ${core}_*|${core}-*) found=1 ;;
+              esac
+            done
+            test "$found" = 1
+            tar -c -z -f "$asset" -C "$stage" .
+            rm -rf "$stage"
+          }
+          pack_core mihomo-meta "nikki_mihomo_${{ matrix.arch }}-${{ matrix.branch }}.tar.gz"
+          pack_core prizrak-core "nikki_prizrak_${{ matrix.arch }}-${{ matrix.branch }}.tar.gz"
+          pack_core prizrak-kroha "nikki_kroha_${{ matrix.arch }}-${{ matrix.branch }}.tar.gz"
           mkdir -p "public/${{ matrix.branch }}/${{ matrix.arch }}"
-          cp -a "bin/packages/${{ matrix.arch }}/nikki" \
-            "public/${{ matrix.branch }}/${{ matrix.arch }}/nikki"
+          cp -a "$src" "public/${{ matrix.branch }}/${{ matrix.arch }}/nikki"
           tar -c -z -f "feed_nikki_${{ matrix.arch }}-${{ matrix.branch }}.tar.gz" public
 
       - name: upload artifact
         uses: actions/upload-artifact@v7
         with:
           name: nikki_${{ matrix.arch }}-${{ matrix.branch }}
-          path: nikki_${{ matrix.arch }}-${{ matrix.branch }}.tar.gz
+          path: nikki_*${{ matrix.arch }}-${{ matrix.branch }}.tar.gz
           if-no-files-found: error
 
       - name: upload feed part

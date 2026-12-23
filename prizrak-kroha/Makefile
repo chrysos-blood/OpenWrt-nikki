@@ -39,6 +39,9 @@ define Package/prizrak-kroha
   TITLE:=Prizrak Kroha proxy
   URL:=https://core.prizrak.app
   DEPENDS:=$(GO_ARCH_DEPENDS) +ca-bundle +ip-full +kmod-inet-diag +kmod-tun
+  # nikki depends on virtual +mihomo. Providing it lets nikki install when
+  # only this core is present. fork-release names mihomo-meta explicitly so
+  # the SDK does not substitute this package for mihomo-meta.
   PROVIDES:=mihomo
 endef
 
