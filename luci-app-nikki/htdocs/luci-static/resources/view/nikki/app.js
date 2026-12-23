@@ -127,7 +127,18 @@ return view.extend({
         o.value('mihomo', _('Mihomo'));
         o.value('prizrak', _('Prizrak-Core'));
         o.value('kroha', _('Prizrak Kroha'));
-        o.description = _('Mihomo is installed by default and remains selected. Prizrak-Core and Prizrak Kroha are optional packages. Kroha has no gVisor and no Tailscale, ZeroTier, EasyTier, OpenVPN, MASQUE, Mieru, Sudoku, TrustTunnel, ShadowQUIC, Snell, ShadowsocksR or AnyTLS. With Kroha, set the TUN stack to system or mips.');
+        o.description = _('Mihomo is the default core. Saving a different core downloads only that core package from this release, installs it, removes the previous core package, and starts the service. If the new core cannot be installed, the previous core stays selected. Kroha has no gVisor and no Tailscale, ZeroTier, EasyTier, OpenVPN, MASQUE, Mieru, Sudoku, TrustTunnel, ShadowQUIC, Snell, ShadowsocksR or AnyTLS. With Kroha, set the TUN stack to system or mips.');
+        o.write = function (section_id, value) {
+            const current = uci.get('nikki', 'config', 'core') || 'mihomo';
+            if (value === current) {
+                return this.super('write', section_id, value);
+            }
+            return nikki.switchCore(value).then(function (result) {
+                if (!result || !result.success) {
+                    throw new Error((result && result.error) ? result.error : _('Core switch failed'));
+                }
+            });
+        };
 
         o = s.option(form.Flag, 'core_only', _('Core Only'));
         o.rmempty = false;

@@ -25,6 +25,7 @@ jobs:
           sh -n nikki/files/nikki.init
           sh -n nikki/files/uci-defaults/migrate.sh
           sh -n nikki/files/scripts/include.sh
+          sh -n nikki/files/scripts/switch-core.sh
 
   packaging:
     name: packaging

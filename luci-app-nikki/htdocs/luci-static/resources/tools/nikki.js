@@ -70,6 +70,13 @@ const callNikkiDebug = rpc.declare({
     expect: { '': {} }
 });
 
+const callNikkiSwitchCore = rpc.declare({
+    object: 'luci.nikki',
+    method: 'switch_core',
+    params: ['core'],
+    expect: { '': {} }
+});
+
 const homeDir = '/etc/nikki';
 const profilesDir = `${homeDir}/profiles`;
 const subscriptionsDir = `${homeDir}/subscriptions`;
@@ -108,6 +115,10 @@ return baseclass.extend({
 
     restart: function () {
         return callRCInit('nikki', 'restart');
+    },
+
+    switchCore: function (core) {
+        return callNikkiSwitchCore(core);
     },
 
     writefile: function (path, data, mode) {
