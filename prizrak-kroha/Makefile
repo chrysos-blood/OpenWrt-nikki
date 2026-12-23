@@ -39,6 +39,7 @@ define Package/prizrak-kroha
   TITLE:=Prizrak Kroha proxy
   URL:=https://core.prizrak.app
   DEPENDS:=$(GO_ARCH_DEPENDS) +ca-bundle +ip-full +kmod-inet-diag +kmod-tun
+  PROVIDES:=mihomo
 endef
 
 define Package/prizrak-kroha/description

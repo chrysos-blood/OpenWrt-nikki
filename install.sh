@@ -18,8 +18,9 @@
 #   --pre                      NIKKI_PRE=1   разрешить pre-release (rc, beta)
 #   --repo   <owner/repo>      NIKKI_REPO    другое зеркало релизов
 #   --force                                  переставить, даже если версии совпали
-#   --with-prizrak             NIKKI_WITH_PRIZRAK=1
-#                              also install prizrak-core and prizrak-kroha
+#   --core   <mihomo|prizrak|kroha>  NIKKI_CORE
+#                              core to download and install. Default: ask, or mihomo
+#                              when no terminal is available.
 #   --help
 
 set -e
@@ -28,7 +29,7 @@ REPO="${NIKKI_REPO:-Morningstar2808/OpenWrt-nikki}"
 TAG="${NIKKI_TAG:-}"
 LANG_SELECTION="${NIKKI_LANG:-none}"
 PRE="${NIKKI_PRE:-0}"
-WITH_PRIZRAK="${NIKKI_WITH_PRIZRAK:-0}"
+CORE="${NIKKI_CORE:-}"
 FORCE=0
 
 usage() {
@@ -40,7 +41,8 @@ nikki (fork) installer
   --pre                     брать последний релиз, включая pre-release
   --repo   <owner/repo>     другой репозиторий с теми же ассетами
   --force                   переустановить, даже если версии совпадают
-  --with-prizrak            also install prizrak-core and prizrak-kroha
+  --core   <name>           core to install: mihomo, prizrak, or kroha
+                            default: ask on the terminal, otherwise mihomo
   --help                    эта справка
 
 Примеры:
@@ -66,13 +68,53 @@ while [ "$#" -gt 0 ]; do
 		--repo)   need_value "$1" "$#"; REPO="$2"; shift ;;
 		--repo=*) REPO="${1#*=}" ;;
 		--pre) PRE=1 ;;
-		--with-prizrak) WITH_PRIZRAK=1 ;;
+		--core)   need_value "$1" "$#"; CORE="$2"; shift ;;
+		--core=*) CORE="${1#*=}" ;;
 		--force) FORCE=1 ;;
 		--help|-h) usage; exit 0 ;;
 		*) echo "неизвестный аргумент: $1"; echo; usage; exit 1 ;;
 	esac
 	shift
 done
+
+choose_core() {
+	local answer
+	if [ -n "$CORE" ]; then
+		return
+	fi
+	# A pipe has no stdin terminal. /dev/tty still works on an SSH session,
+	# and fails when the installer has no controlling terminal at all.
+	if ( : <> /dev/tty ) 2>/dev/null; then
+		echo "Which core should be downloaded and installed?" > /dev/tty
+		echo "  1) mihomo-meta (default)" > /dev/tty
+		echo "  2) prizrak-core" > /dev/tty
+		echo "  3) prizrak-kroha" > /dev/tty
+		printf "Choice [1]: " > /dev/tty
+		answer=""
+		read -r answer < /dev/tty || answer=""
+		case "$answer" in
+			""|1|mihomo|mihomo-meta) CORE="mihomo" ;;
+			2|prizrak|prizrak-core) CORE="prizrak" ;;
+			3|kroha|prizrak-kroha) CORE="kroha" ;;
+			*)
+				echo "unknown core: $answer" > /dev/tty
+				exit 1
+				;;
+		esac
+	else
+		CORE="mihomo"
+	fi
+}
+
+choose_core
+case "$CORE" in
+	mihomo|prizrak|kroha) ;;
+	*)
+		echo "unknown core: $CORE (use mihomo, prizrak, or kroha)"
+		exit 1
+		;;
+esac
+echo "core: $CORE"
 
 # check env
 if [ ! -x "/bin/opkg" ] && [ ! -x "/usr/bin/apk" ]; then
@@ -220,25 +262,32 @@ if [ -z "$members" ]; then
 	exit 1
 fi
 
-# ядро: ставим только mihomo-meta (сборки из тегированных релизов MetaCubeX).
-# mihomo-alpha — ночная ветка, из установки исключён намеренно.
-mihomo_file=""
+# Only the chosen core is extracted and installed. The release asset is one
+# archive per architecture, so that archive is still downloaded, then the
+# other core packages are left inside it.
+core_file=""
+core_prefix=""
+case "$CORE" in
+	mihomo) core_prefix="mihomo-meta" ;;
+	prizrak) core_prefix="prizrak-core" ;;
+	kroha) core_prefix="prizrak-kroha" ;;
+esac
 for file in $members; do
 	case "$file" in
-		mihomo-meta_*|mihomo-meta-*)
-			mihomo_file="$file"
+		${core_prefix}_*|${core_prefix}-*)
+			core_file="$file"
 			break
 			;;
 	esac
 done
-if [ -z "$mihomo_file" ]; then
-	echo "в сборке $TAG нет mihomo-meta"
+if [ -z "$core_file" ]; then
+	echo "release $TAG has no $core_prefix package"
 	exit 1
 fi
-echo "mihomo: $(pkg_name "$mihomo_file") $(pkg_version "$mihomo_file")"
+echo "core package: $(pkg_name "$core_file") $(pkg_version "$core_file")"
 
-# если на роутере осталось альфа-ядро, оно конфликтует с meta
-if is_installed "mihomo-alpha"; then
+# mihomo-alpha conflicts with mihomo-meta. Other cores do not use that package.
+if [ "$CORE" = "mihomo" ] && is_installed "mihomo-alpha"; then
 	echo ""
 	echo "установлен mihomo-alpha, он конфликтует с mihomo-meta"
 	if [ -x "/bin/opkg" ]; then
@@ -293,20 +342,10 @@ fi
 
 # что вообще относится к этой установке
 candidates=""
-skipped_prizrak=0
 for file in $members; do
 	case "$file" in
-		mihomo-*)
-			# в архиве может лежать и mihomo-alpha — он не ставится
-			[ "$file" = "$mihomo_file" ] && candidates="$candidates $file"
-			;;
-		prizrak-core_*|prizrak-core-*|prizrak-kroha_*|prizrak-kroha-*)
-			# optional cores; default install keeps mihomo-meta only
-			if [ "$WITH_PRIZRAK" = 1 ]; then
-				candidates="$candidates $file"
-			else
-				skipped_prizrak=1
-			fi
+		mihomo-*|prizrak-core_*|prizrak-core-*|prizrak-kroha_*|prizrak-kroha-*)
+			[ "$file" = "$core_file" ] && candidates="$candidates $file"
 			;;
 		luci-i18n-nikki-*)
 			for lang in $languages; do
@@ -324,11 +363,6 @@ done
 if [ -z "$(echo $candidates)" ]; then
 	echo "в архиве нет пакетов"
 	exit 1
-fi
-
-if [ "$skipped_prizrak" = 1 ]; then
-	echo "prizrak-core and prizrak-kroha are in this release and were not installed"
-	echo "install them: ash -s -- --with-prizrak"
 fi
 
 # ставим только то, что отличается от установленного
@@ -361,10 +395,12 @@ fi
 # в /tmp, а /tmp на OpenWrt — это tmpfs, то есть оперативная память: не хватит
 # места — роутер уйдёт в OOM прямо посреди установки. Поэтому проверяем оба
 # ресурса заранее: память под распаковку и overlay под саму установку.
+# One core only. The budget follows that core, not the sum of every core
+# in the archive.
 need_mb=8
 case " $* " in
-	*prizrak-*) need_mb=180 ;;
-	*mihomo-*) need_mb=60 ;;
+	*mihomo-meta*|*prizrak-core*) need_mb=60 ;;
+	*prizrak-kroha*) need_mb=40 ;;
 esac
 
 tmp_kb="$(df -k "$work" 2>/dev/null | awk 'NR == 2 { print $4; exit }')"
@@ -405,6 +441,12 @@ else
 	apk update
 	echo "install apks"
 	apk add --allow-untrusted "$@"
+fi
+
+# The service starts the core named in UCI. Point it at the core just installed.
+if command -v uci >/dev/null 2>&1 && uci -q get nikki.config >/dev/null; then
+	uci set nikki.config.core="$CORE"
+	uci commit nikki
 fi
 
 echo "success: $TAG"

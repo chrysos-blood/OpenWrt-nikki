@@ -42,8 +42,9 @@ jobs:
             grep -q '^PKG_SOURCE_URL:=https://github.com/legiz-ru/Prizrak-Core.git$' "$f"
             grep -q '^PKG_SOURCE_VERSION:=v1.19.35-r1$' "$f"
             grep -q '^PKG_MAINTAINER:=Demiurg$' "$f"
-            if grep -E '^([[:space:]]*)?(PROVIDES|ALTERNATIVES|CONFLICTS):=' "$f"; then
-              echo "::error::$f must not provide or replace /usr/bin/mihomo"
+            grep -q '^  PROVIDES:=mihomo$' "$f"
+            if grep -E '^([[:space:]]*)?(ALTERNATIVES|CONFLICTS):=' "$f"; then
+              echo "::error::$f must not replace /usr/bin/mihomo"
               exit 1
             fi
             if grep -E 'releases/download|\.gz' "$f" | grep -v 'PKG_SOURCE:='; then
@@ -79,6 +80,14 @@ jobs:
           grep -q 'append_subscription_hwid_headers' nikki/files/nikki.init
           grep -q 'x-hwid:' nikki/files/nikki.init
           grep -q 'nikki_migrate_hwid' nikki/files/uci-defaults/migrate.sh
-          grep -q 'WITH_PRIZRAK="${NIKKI_WITH_PRIZRAK:-0}"' install.sh
+          grep -q 'CORE="${NIKKI_CORE:-}"' install.sh
+          grep -q -- '--core' install.sh
+          grep -q 'Which core should be downloaded and installed?' install.sh
+          if grep -q 'need_mb=180' install.sh; then
+            echo "::error::space check must follow the chosen core"
+            exit 1
+          fi
+          grep -q 'need_mb=60' install.sh
+          grep -q 'need_mb=40' install.sh
           grep -q 'prizrak-core' uninstall.sh
           grep -q 'prizrak-kroha' uninstall.sh

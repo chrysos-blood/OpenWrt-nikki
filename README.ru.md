@@ -49,13 +49,13 @@ wget -O - .../install.sh | ash -s -- --lang "ru zh-cn"
 wget -O - .../install.sh | ash -s -- --tag v1.27.0-rc2 --repo owner/repo
 # Переустановить, даже если версии совпадают
 wget -O - .../install.sh | ash -s -- --force
-# Этот предварительный выпуск и оба необязательных ядра
-wget -O - .../install.sh | ash -s -- --pre --with-prizrak
+# Ядро выбирается вопросом установщика или флагом
+wget -O - .../install.sh | ash -s -- --pre --core kroha
 # Справка
 wget -O - .../install.sh | ash -s -- --help
 ```
 
-По умолчанию ядро — `mihomo-meta`, собранный из гит-тега MetaCubeX. `prizrak-core` и `prizrak-kroha` — необязательные пакеты из гит-тега Prizrak-Core `v1.19.35-r1`, не из чужих бинарников релиза. Скрипт их не ставит, пока не указан `--with-prizrak`. В LuCI пункт Core выбирает, какой установленный файл запускать. В Kroha нет gVisor и протоколов Tailscale, ZeroTier, EasyTier, OpenVPN, MASQUE, Mieru, Sudoku, TrustTunnel, ShadowQUIC, Snell, ShadowsocksR и AnyTLS; для неё стек TUN — `system` или `mips`. `/usr/bin/mihomo` остаётся пакетом Mihomo.
+Установщик спрашивает, какое ядро ставить: `mihomo-meta`, `prizrak-core` или `prizrak-kroha`. Пустой ответ — `mihomo-meta`. Флаг `--core mihomo`, `--core prizrak` или `--core kroha` (либо `NIKKI_CORE`) вопрос пропускает. Ставится только выбранное ядро. Релиз по-прежнему публикует один архив на архитектуру, поэтому скачивается этот архив, а остальные пакеты ядер из него не извлекаются. `mihomo-meta` собирается из гит-тега MetaCubeX. Пакеты Prizrak собираются из гит-тега Prizrak-Core `v1.19.35-r1`, не из чужих бинарников релиза. В LuCI пункт Core выбирает, какой установленный файл запускать. В Kroha нет gVisor и протоколов Tailscale, ZeroTier, EasyTier, OpenVPN, MASQUE, Mieru, Sudoku, TrustTunnel, ShadowQUIC, Snell, ShadowsocksR и AnyTLS; для неё стек TUN — `system` или `mips`. `/usr/bin/mihomo` остаётся пакетом Mihomo.
 
 ### Ручная установка
 

@@ -49,13 +49,13 @@ wget -O - .../install.sh | ash -s -- --lang "ru zh-cn"
 wget -O - .../install.sh | ash -s -- --tag v1.27.0-rc2 --repo owner/repo
 # reinstall, even if versions match
 wget -O - .../install.sh | ash -s -- --force
-# this pre-release, plus both optional cores
-wget -O - .../install.sh | ash -s -- --pre --with-prizrak
+# choose the core when the installer asks, or name it
+wget -O - .../install.sh | ash -s -- --pre --core kroha
 # help
 wget -O - .../install.sh | ash -s -- --help
 ```
 
-The default core is `mihomo-meta`, built from the MetaCubeX git tag. `prizrak-core` and `prizrak-kroha` are optional packages built from the Prizrak-Core git tag `v1.19.35-r1` (not from upstream release binaries). The installer skips them unless `--with-prizrak` is set. In LuCI, App Config → Core chooses which installed binary runs. Kroha has no gVisor and no Tailscale, ZeroTier, EasyTier, OpenVPN, MASQUE, Mieru, Sudoku, TrustTunnel, ShadowQUIC, Snell, ShadowsocksR or AnyTLS; with Kroha set the TUN stack to `system` or `mips`. `/usr/bin/mihomo` stays the Mihomo package.
+The installer asks which core to install: `mihomo-meta`, `prizrak-core`, or `prizrak-kroha`. Enter accepts `mihomo-meta`. `--core mihomo`, `--core prizrak`, or `--core kroha` (or `NIKKI_CORE`) skips the question. Only the chosen core package is installed. The release still publishes one archive per architecture, so that archive is downloaded and the other core packages are left inside it. `mihomo-meta` is built from the MetaCubeX git tag. The Prizrak packages are built from the Prizrak-Core git tag `v1.19.35-r1`, not from upstream release binaries. In LuCI, App Config → Core chooses which installed binary runs. Kroha has no gVisor and no Tailscale, ZeroTier, EasyTier, OpenVPN, MASQUE, Mieru, Sudoku, TrustTunnel, ShadowQUIC, Snell, ShadowsocksR or AnyTLS; with Kroha set the TUN stack to `system` or `mips`. `/usr/bin/mihomo` stays the Mihomo package.
 
 ### Manual Installation
 
