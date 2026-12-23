@@ -1,6 +1,6 @@
 include $(TOPDIR)/rules.mk
 
-PKG_VERSION:=1.27.6
+PKG_VERSION:=1.27.7
 PKG_RELEASE:=1
 
 LUCI_TITLE:=LuCI Support for nikki
