@@ -82,8 +82,16 @@ jobs:
           set -eu
           git fetch origin main
           git diff --exit-code origin/main -- \
-            nikki/files/scripts/include.sh \
-            luci-app-nikki/htdocs/luci-static/resources/view/nikki/profile.js
+            nikki/files/scripts/include.sh
+          grep -q "option 'hwid' '1'" nikki/files/nikki.conf
+          grep -q "option 'user_agent' 'nikki-openwrt'" nikki/files/nikki.conf
+          grep -q "o.value('nikki-openwrt')" luci-app-nikki/htdocs/luci-static/resources/view/nikki/profile.js
+          if grep -E "o\\.value\\('(clash|clash\\.meta|mihomo)'\\)" luci-app-nikki/htdocs/luci-static/resources/view/nikki/profile.js; then
+            echo "::error::subscription User Agent must keep only nikki-openwrt"
+            exit 1
+          fi
+          grep -q "option 'ui_url' 'https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip'" nikki/files/nikki.conf
+          grep -q "option 'tun_stack' 'mips'" nikki/files/nikki.conf
           grep -q "option 'core' 'mihomo'" nikki/files/nikki.conf
           grep -q 'PROG="/usr/bin/mihomo"' nikki/files/nikki.init
           grep -q 'append_subscription_hwid_headers' nikki/files/nikki.init
