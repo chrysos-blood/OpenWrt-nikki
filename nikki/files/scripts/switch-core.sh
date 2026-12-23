@@ -1,9 +1,11 @@
 #!/bin/sh
 
 # Replace the installed proxy core.
-# Download only the selected core package from the installed release,
-# install it, point UCI at it, remove the previous core package, and start
-# the service. UCI is updated only after the new binary is present.
+# Remove the previous core first so it does not occupy overlay space, then
+# download only the selected core package, install it, and start the service.
+# If the download or install fails, restore the previous core package from
+# the same release when possible. UCI is changed only when the selected
+# binary is present.
 
 set -e
 
@@ -60,10 +62,12 @@ package_installed() {
 
 remove_package() {
 	package_installed "$1" || return 0
+	# nikki depends on virtual mihomo, so the current core cannot be removed
+	# unless the package manager is allowed to break that dependency.
 	if [ -x /bin/opkg ]; then
-		opkg remove "$1"
+		opkg remove --force-depends "$1"
 	else
-		apk del "$1"
+		apk del --force-depends "$1" || apk del --force-broken-world "$1" || apk del "$1"
 	fi
 }
 
@@ -73,6 +77,67 @@ install_package() {
 	else
 		apk add --allow-untrusted "$1"
 	fi
+}
+
+fetch_core_package() {
+	local core="$1"
+	local pkg asset core_file file
+	pkg="$(core_package "$core")"
+	asset="nikki_${core}_${arch}-${branch}.tar.gz"
+	echo "download $asset from $TAG"
+	if ! wget -q -O "$work/$asset" "https://github.com/$REPO/releases/download/$TAG/$asset"; then
+		echo "release $TAG has no $asset"
+		return 1
+	fi
+	core_file=
+	for file in $(tar -t -z -f "$work/$asset" | sed 's|^\./||'); do
+		case "$file" in
+			${pkg}_*.${ext}|${pkg}-*.${ext})
+				core_file="$file"
+				break
+				;;
+		esac
+	done
+	if [ -z "$core_file" ]; then
+		echo "archive $asset has no $pkg package"
+		rm -f "$work/$asset"
+		return 1
+	fi
+	echo "extract $core_file"
+	tar -x -z -f "$work/$asset" -C "$work" "$core_file" 2>/dev/null || tar -x -z -f "$work/$asset" -C "$work" "./$core_file"
+	rm -f "$work/$asset"
+	if [ ! -f "$work/$core_file" ]; then
+		echo "failed to extract $core_file"
+		return 1
+	fi
+	FETCHED_PACKAGE="$work/$core_file"
+}
+
+restore_previous() {
+	local prev_bin
+	prev_bin="$(core_binary "$PREV")"
+	echo "restore previous core $PREV"
+	if [ -x "$prev_bin" ]; then
+		uci set nikki.config.core="$PREV"
+		uci commit nikki
+		/etc/init.d/nikki restart
+		return 0
+	fi
+	if ! fetch_core_package "$PREV"; then
+		echo "could not download the previous core package"
+		return 1
+	fi
+	if ! install_package "$FETCHED_PACKAGE"; then
+		echo "could not reinstall the previous core package"
+		return 1
+	fi
+	if [ ! -x "$prev_bin" ]; then
+		echo "previous core binary is still missing: $prev_bin"
+		return 1
+	fi
+	uci set nikki.config.core="$PREV"
+	uci commit nikki
+	/etc/init.d/nikki restart
 }
 
 PKG="$(core_package "$CORE")"
@@ -114,6 +179,8 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
+# Resolve the release before removing anything. The lookup is a small JSON
+# file and does not place a second core on overlay.
 echo "find release for luci-app-nikki $app_base"
 wget -q -O "$work/releases.json" "https://api.github.com/repos/$REPO/releases?per_page=20"
 TAG=
@@ -130,60 +197,37 @@ if [ -z "$TAG" ]; then
 	exit 1
 fi
 
-asset="nikki_${CORE}_${arch}-${branch}.tar.gz"
-echo "download $asset from $TAG"
-if ! wget -q -O "$work/$asset" "https://github.com/$REPO/releases/download/$TAG/$asset"; then
-	echo "release $TAG has no $asset"
-	exit 1
-fi
+echo "stop service"
+/etc/init.d/nikki stop
 
-core_file=
-for file in $(tar -t -z -f "$work/$asset" | sed 's|^\./||'); do
-	case "$file" in
-		${PKG}_*.${ext}|${PKG}-*.${ext})
-			core_file="$file"
-			break
-			;;
-	esac
-done
-if [ -z "$core_file" ]; then
-	echo "archive $asset has no $PKG package"
-	exit 1
-fi
-
-echo "extract $core_file"
-tar -x -z -f "$work/$asset" -C "$work" "$core_file" 2>/dev/null || tar -x -z -f "$work/$asset" -C "$work" "./$core_file"
-if [ ! -f "$work/$core_file" ]; then
-	echo "failed to extract $core_file"
-	exit 1
-fi
-# The archive is no longer needed. Keep only the core package in tmpfs.
-rm -f "$work/$asset"
-
-echo "install $PKG"
-install_package "$work/$core_file"
-
-if [ ! -x "$BIN" ]; then
-	echo "new core binary is missing: $BIN"
-	echo "keeping core $PREV"
-	exit 1
-fi
-
-uci set nikki.config.core="$CORE"
-uci commit nikki
-
+# Free overlay before the new core is downloaded or installed.
 for old in mihomo prizrak kroha; do
 	[ "$old" = "$CORE" ] && continue
 	echo "remove $(core_package "$old")"
 	remove_package "$(core_package "$old")"
 done
 
-if [ ! -x "$BIN" ]; then
-	echo "new core binary disappeared after removing the previous core"
-	uci set nikki.config.core="$PREV"
-	uci commit nikki
+if ! fetch_core_package "$CORE"; then
+	echo "download failed"
+	restore_previous || true
 	exit 1
 fi
+
+echo "install $PKG"
+if ! install_package "$FETCHED_PACKAGE"; then
+	echo "install failed"
+	restore_previous || true
+	exit 1
+fi
+
+if [ ! -x "$BIN" ]; then
+	echo "new core binary is missing: $BIN"
+	restore_previous || true
+	exit 1
+fi
+
+uci set nikki.config.core="$CORE"
+uci commit nikki
 
 echo "start service"
 /etc/init.d/nikki restart
