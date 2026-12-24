@@ -125,3 +125,8 @@ jobs:
           grep -q 'need_mb=40' install.sh
           grep -q 'prizrak-core' uninstall.sh
           grep -q 'prizrak-kroha' uninstall.sh
+          grep -q 'install_feed' install.sh
+          grep -q 'install_main "$@"' install.sh
+          grep -q '/etc/nikki' uninstall.sh
+          grep -q 'cache' uninstall.sh
+          grep -q 'uninstall_main "$@"' uninstall.sh

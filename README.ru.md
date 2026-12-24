@@ -32,7 +32,7 @@
 ## Установка и обновление
 
 ```shell
-wget -O - https://github.com/Morningstar2808/OpenWrt-nikki/raw/refs/heads/main/install.sh | ash
+wget -O - https://github.com/chrysos-blood/OpenWrt-nikki/raw/refs/heads/main/install.sh | ash
 ```
 
 Скрипт определяет архитектуру маршрутизатора и ветку OpenWrt, загружает соответствующий пакет из последнего стабильного выпуска и устанавливает его. Предварительная версия ставится только с `--pre` или `--tag`. Повторный запуск скрипта — это способ обновления, и его можно повторять без опасений: затрагиваются только те пакеты, версия которых отличается от установленной, поэтому при запуске без изменений сервис остаётся без изменений, а не перезапускается.
@@ -75,7 +75,7 @@ apk add --allow-untrusted ./mihomo-meta-*.apk ./nikki-*.apk ./luci-app-nikki-*.a
 ## Удаление и сброс настроек
 
 ```shell
-wget -O - https://github.com/Morningstar2808/OpenWrt-nikki/raw/refs/heads/main/uninstall.sh | ash
+wget -O - https://github.com/chrysos-blood/OpenWrt-nikki/raw/refs/heads/main/uninstall.sh | ash
 ```
 
 ## Как использовать

@@ -5,11 +5,12 @@
 # Ставит и обновляет пакеты из GitHub Releases этого форка.
 # Своего фида у форка пока нет, поэтому обновление = повторный запуск скрипта.
 #
-#   wget -O - https://github.com/Morningstar2808/OpenWrt-nikki/raw/refs/heads/main/install.sh | ash
+#   wget -O - https://github.com/chrysos-blood/OpenWrt-nikki/raw/refs/heads/main/install.sh | ash
 #   wget -O - .../install.sh | ash -s -- --lang ru
 #
-# Ставятся только те пакеты, версия которых отличается от установленной,
-# поэтому повторный запуск ничего не трогает и сервис не перезапускает.
+# The script adds the package feed, asks which core to install, then installs
+# the service. Packages whose version already matches are left alone, so a
+# repeat run does not restart the service.
 #
 # Аргументы (или переменные окружения):
 #   --lang   <коды|all|none>   NIKKI_LANG    переводы LuCI, по умолчанию none
@@ -26,7 +27,8 @@
 install_main() {
 set -e
 
-REPO="${NIKKI_REPO:-Morningstar2808/OpenWrt-nikki}"
+REPO="${NIKKI_REPO:-chrysos-blood/OpenWrt-nikki}"
+FEED_BASE="${NIKKI_FEED_URL:-https://chrysos-blood.github.io/OpenWrt-nikki}"
 TAG="${NIKKI_TAG:-}"
 LANG_SELECTION="${NIKKI_LANG:-none}"
 PRE="${NIKKI_PRE:-0}"
@@ -107,16 +109,6 @@ choose_core() {
 	fi
 }
 
-choose_core
-case "$CORE" in
-	mihomo|prizrak|kroha) ;;
-	*)
-		echo "unknown core: $CORE (use mihomo, prizrak, or kroha)"
-		exit 1
-		;;
-esac
-echo "core: $CORE"
-
 # check env
 if [ ! -x "/bin/opkg" ] && [ ! -x "/usr/bin/apk" ]; then
 	echo "не найден ни opkg, ни apk"
@@ -145,6 +137,60 @@ case "$DISTRIB_RELEASE" in
 		exit 1
 		;;
 esac
+
+# Register the package feed before asking for a core. The service itself is
+# still installed from the selected release archive, so a pre-release can
+# install a core that the stable Pages feed does not carry.
+install_feed() {
+	local feed_url key_file
+	FEED_BASE="${FEED_BASE%/}"
+	feed_url="$FEED_BASE/$branch/$arch/nikki"
+	echo "install feed $feed_url"
+	if [ -x "/bin/opkg" ]; then
+		key_file="/tmp/nikki-key-build.pub"
+		wget -q -O "$key_file" "$FEED_BASE/key-build.pub"
+		if [ ! -s "$key_file" ]; then
+			echo "не удалось скачать $FEED_BASE/key-build.pub"
+			rm -f "$key_file"
+			exit 1
+		fi
+		opkg-key add "$key_file"
+		rm -f "$key_file"
+		if grep -q nikki /etc/opkg/customfeeds.conf 2>/dev/null; then
+			sed -i '/nikki/d' /etc/opkg/customfeeds.conf
+		fi
+		echo "src/gz nikki $feed_url" >> /etc/opkg/customfeeds.conf
+		opkg update
+	else
+		key_file="/tmp/nikki.pem"
+		wget -q -O "$key_file" "$FEED_BASE/public-key.pem"
+		if [ ! -s "$key_file" ]; then
+			echo "не удалось скачать $FEED_BASE/public-key.pem"
+			rm -f "$key_file"
+			exit 1
+		fi
+		mkdir -p /etc/apk/keys
+		mv "$key_file" /etc/apk/keys/nikki.pem
+		mkdir -p /etc/apk/repositories.d
+		if [ -f /etc/apk/repositories.d/customfeeds.list ] && grep -q nikki /etc/apk/repositories.d/customfeeds.list; then
+			sed -i '/nikki/d' /etc/apk/repositories.d/customfeeds.list
+		fi
+		echo "$feed_url/packages.adb" >> /etc/apk/repositories.d/customfeeds.list
+		apk update
+	fi
+}
+
+install_feed
+
+choose_core
+case "$CORE" in
+	mihomo|prizrak|kroha) ;;
+	*)
+		echo "unknown core: $CORE (use mihomo, prizrak, or kroha)"
+		exit 1
+		;;
+esac
+echo "core: $CORE"
 
 # One archive per core. It holds the chosen core, nikki, and luci-app-nikki.
 # The other cores are not in that download.

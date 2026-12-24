@@ -32,10 +32,10 @@ Tags with a suffix (`v1.27.0-rc1`) are published as pre-releases, tags without o
 ## Installation & Update
 
 ```shell
-wget -O - https://github.com/Morningstar2808/OpenWrt-nikki/raw/refs/heads/main/install.sh | ash
+wget -O - https://github.com/chrysos-blood/OpenWrt-nikki/raw/refs/heads/main/install.sh | ash
 ```
 
-The script detects the router's architecture and OpenWrt branch, downloads the matching asset from the latest stable release and installs it. A pre-release is used only with `--pre` or `--tag`. Running the script again is the update path, and it is safe to repeat: only packages whose version differs from what is installed are touched, so an unchanged run leaves the service alone instead of restarting it.
+The script adds the package feed, asks which core to install, then detects the router's architecture and OpenWrt branch, downloads the matching asset from the latest stable release and installs it. A pre-release is used only with `--pre` or `--tag`. Running the script again is the update path, and it is safe to repeat: only packages whose version differs from what is installed are touched, so an unchanged run leaves the service alone instead of restarting it.
 
 LuCI translations are not installed by default — the interface stays English. The script prints which translations the build contains.
 
@@ -75,7 +75,7 @@ apk add --allow-untrusted ./mihomo-meta-*.apk ./nikki-*.apk ./luci-app-nikki-*.a
 ## Uninstall & Reset
 
 ```shell
-wget -O - https://github.com/Morningstar2808/OpenWrt-nikki/raw/refs/heads/main/uninstall.sh | ash
+wget -O - https://github.com/chrysos-blood/OpenWrt-nikki/raw/refs/heads/main/uninstall.sh | ash
 ```
 
 ## How to Use
