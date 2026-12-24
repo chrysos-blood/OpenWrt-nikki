@@ -23,6 +23,7 @@
 #                              when no terminal is available.
 #   --help
 
+install_main() {
 set -e
 
 REPO="${NIKKI_REPO:-Morningstar2808/OpenWrt-nikki}"
@@ -450,3 +451,10 @@ if command -v uci >/dev/null 2>&1 && uci -q get nikki.config >/dev/null; then
 fi
 
 echo "success: $TAG"
+
+}
+
+# wget | ash runs the script while it is still downloading. The body stays
+# inside install_main, so the core prompt cannot appear until the download
+# has finished and the shell has read the whole file.
+install_main "$@"
