@@ -24,7 +24,18 @@ const methods = {
 				}
 			}
 			let core = '';
-			process = popen('mihomo -v | grep Mihomo | cut -d " " -f 3');
+			let bin = '/usr/bin/mihomo';
+			let selected = popen('uci -q get nikki.config.core');
+			if (selected) {
+				let name = trim(selected.read('all'));
+				selected.close();
+				if (name == 'prizrak') {
+					bin = '/usr/libexec/prizrak-core';
+				} else if (name == 'kroha') {
+					bin = '/usr/libexec/prizrak-kroha';
+				}
+			}
+			process = popen(bin + ' -v | grep Mihomo | cut -d " " -f 3');
 			if (process) {
 				core = trim(process.read('all'));
 				process.close();
@@ -120,6 +131,29 @@ const methods = {
 		call: function() {
 			const success = system('/etc/nikki/scripts/debug.sh > /var/log/nikki/debug.log') == 0;
 			return { success: success };
+		}
+	},
+	switch_core: {
+		args: { core: 'core' },
+		call: function(req) {
+			const core = req.args?.core;
+			if (core != 'mihomo' && core != 'prizrak' && core != 'kroha') {
+				return { success: false, error: 'unknown core' };
+			}
+			let output = '';
+			const process = popen('/etc/nikki/scripts/switch-core.sh ' + shellquote(core) + ' 2>&1');
+			if (process) {
+				output = process.read('all') ?? '';
+				process.close();
+			}
+			const selected = popen('uci -q get nikki.config.core');
+			let current = '';
+			if (selected) {
+				current = trim(selected.read('all'));
+				selected.close();
+			}
+			const success = current == core;
+			return { success: success, error: success ? '' : trim(output), core: current };
 		}
 	}
 };

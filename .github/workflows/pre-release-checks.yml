@@ -1,0 +1,137 @@
+name: pre-release-checks
+
+# Lightweight checks that must pass before a v* tag starts fork-release.
+# fork-release itself is the package build; this workflow does not compile Go.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - "cursor/**"
+
+jobs:
+  syntax:
+    name: syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+
+      - name: shell syntax
+        run: |
+          set -eu
+          sh -n install.sh
+          sh -n uninstall.sh
+          sh -n nikki/files/nikki.init
+          sh -n nikki/files/uci-defaults/migrate.sh
+          sh -n nikki/files/scripts/include.sh
+          sh -n nikki/files/scripts/switch-core.sh
+          line='luci-app-nikki-1.27.8-r1 aarch64_cortex-a53 {luci-app-nikki} (GPL-3.0) [installed]'
+          old="$(printf '%s\n' "$line" | awk '{ for (i = 1; i <= NF; i++) { if ($i ~ /^[0-9]/) { print $i; exit } } }')"
+          test -z "$old"
+          new="$(printf '%s\n' "$line" | awk '
+            $1 == "luci-app-nikki" { print $2; exit }
+            $1 ~ /^luci-app-nikki-[0-9]/ { sub(/^luci-app-nikki-/, "", $1); print $1; exit }
+          ')"
+          test "$new" = "1.27.8-r1"
+          grep -q 'apk list -I luci-app-nikki' nikki/files/scripts/switch-core.sh
+          if grep -q 'apk list --installed luci-app-nikki' nikki/files/scripts/switch-core.sh; then
+            echo "::error::switch-core.sh must read the same apk listing as the status page"
+            exit 1
+          fi
+
+  packaging:
+    name: packaging
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+
+      - name: source packages and release wiring
+        run: |
+          set -eu
+          test "$(sed -n 's/^PKG_VERSION:=//p' luci-app-nikki/Makefile)" = "1.27.11"
+          grep -q 'timeout: 600000' luci-app-nikki/htdocs/luci-static/resources/tools/nikki.js
+          grep -q 'The core is being replaced' luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js
+          grep -q 'Saving a different core replaces the installed core package.' luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js
+          for f in prizrak-core/Makefile prizrak-kroha/Makefile; do
+            grep -q '^PKG_SOURCE_PROTO:=git$' "$f"
+            grep -q '^PKG_SOURCE_URL:=https://github.com/legiz-ru/Prizrak-Core.git$' "$f"
+            grep -q '^PKG_SOURCE_VERSION:=v1.19.35-r1$' "$f"
+            grep -q '^PKG_MAINTAINER:=Demiurg$' "$f"
+            grep -q 'PROVIDES:=mihomo' "$f"
+            grep -q 'names mihomo-meta explicitly' "$f"
+            if grep -E '^([[:space:]]*)?(ALTERNATIVES|CONFLICTS):=' "$f"; then
+              echo "::error::$f must not replace /usr/bin/mihomo"
+              exit 1
+            fi
+            if grep -E 'releases/download|\.gz' "$f" | grep -v 'PKG_SOURCE:='; then
+              echo "::error::$f must not pack an upstream release archive"
+              exit 1
+            fi
+          done
+          grep -q '^GO_PKG_TAGS:=with_gvisor$' prizrak-core/Makefile
+          grep -q 'with_low_memory,no_tailscale,no_zerotier,no_easytier,no_openvpn,no_masque,no_mieru,no_sudoku,no_trusttunnel,no_shadowquic,no_snell,no_ssr,no_anytls' prizrak-kroha/Makefile
+          grep -q '/usr/libexec/prizrak-core' prizrak-core/Makefile
+          grep -q '/usr/libexec/prizrak-kroha' prizrak-kroha/Makefile
+          grep -q 'PACKAGES: mihomo-meta prizrak-core prizrak-kroha nikki luci-app-nikki' .github/workflows/fork-release.yml
+          grep -q 'PACKAGES: mihomo-meta prizrak-core prizrak-kroha nikki luci-app-nikki' .github/workflows/build-packages.yml
+          grep -q 'nikki_mihomo_' .github/workflows/fork-release.yml
+          grep -q 'nikki_prizrak_' .github/workflows/fork-release.yml
+          grep -q 'nikki_kroha_' .github/workflows/fork-release.yml
+          grep -q 'asset="nikki_${CORE}_${arch}-${branch}.tar.gz"' install.sh
+          if grep -q 'asset="nikki_${arch}-${branch}.tar.gz"' install.sh; then
+            echo "::error::installer must not download the archive that contains every core"
+            exit 1
+          fi
+
+  defaults:
+    name: defaults
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: default core and HWID
+        run: |
+          set -eu
+          git fetch origin main
+          git diff --exit-code origin/main -- \
+            nikki/files/scripts/include.sh
+          grep -q "option 'hwid' '1'" nikki/files/nikki.conf
+          grep -q "option 'user_agent' 'nikki-openwrt'" nikki/files/nikki.conf
+          grep -q "o.value('nikki-openwrt')" luci-app-nikki/htdocs/luci-static/resources/view/nikki/profile.js
+          if grep -E "o\\.value\\('(clash|clash\\.meta|mihomo)'\\)" luci-app-nikki/htdocs/luci-static/resources/view/nikki/profile.js; then
+            echo "::error::subscription User Agent must keep only nikki-openwrt"
+            exit 1
+          fi
+          grep -q "option 'ui_url' 'https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages.zip'" nikki/files/nikki.conf
+          grep -q "option 'ipv6_proxy' '0'" nikki/files/nikki.conf
+          if grep -q "option 'tun_enabled'" nikki/files/nikki.conf; then
+            echo "::error::TUN Enable must stay unset so the fresh install shows Unmodified"
+            exit 1
+          fi
+          grep -q "option 'tun_stack' 'mips'" nikki/files/nikki.conf
+          grep -q "option 'core' 'mihomo'" nikki/files/nikki.conf
+          grep -q 'PROG="/usr/bin/mihomo"' nikki/files/nikki.init
+          grep -q 'append_subscription_hwid_headers' nikki/files/nikki.init
+          grep -q 'x-hwid:' nikki/files/nikki.init
+          grep -q 'nikki_migrate_hwid' nikki/files/uci-defaults/migrate.sh
+          grep -q 'CORE="${NIKKI_CORE:-}"' install.sh
+          grep -q -- '--core' install.sh
+          grep -q 'Which core should be downloaded and installed?' install.sh
+          if grep -q 'need_mb=180' install.sh; then
+            echo "::error::space check must follow the chosen core"
+            exit 1
+          fi
+          grep -q 'need_mb=60' install.sh
+          grep -q 'need_mb=40' install.sh
+          grep -q 'prizrak-core' uninstall.sh
+          grep -q 'prizrak-kroha' uninstall.sh
+          grep -q 'install_feed' install.sh
+          grep -q 'install_main "$@"' install.sh
+          grep -q '/etc/nikki' uninstall.sh
+          grep -q 'cache' uninstall.sh
+          grep -q 'uninstall_main "$@"' uninstall.sh

@@ -102,13 +102,10 @@ return view.extend({
         o.modalonly = true;
         o.rmempty = false;
 
-        o = s.option(form.Value, 'user_agent', _('User Agent'));
+        o = s.option(form.ListValue, 'user_agent', _('User Agent'));
         o.default = 'nikki-openwrt';
         o.modalonly = true;
         o.rmempty = false;
-        o.value('clash');
-        o.value('clash.meta');
-        o.value('mihomo');
         o.value('nikki-openwrt');
 
         o = s.option(form.ListValue, 'hwid', _('HWID'));

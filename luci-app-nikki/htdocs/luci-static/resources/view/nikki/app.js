@@ -3,6 +3,7 @@
 'require view';
 'require uci';
 'require poll';
+'require ui';
 'require tools.nikki as nikki';
 
 function renderStatus(running) {
@@ -121,6 +122,29 @@ return view.extend({
 
         o = s.option(form.Flag, 'test_profile', _('Test Profile'));
         o.rmempty = false;
+
+        o = s.option(form.ListValue, 'core', _('Core'));
+        o.rmempty = false;
+        o.value('mihomo', _('Mihomo'));
+        o.value('prizrak', _('Prizrak-Core'));
+        o.value('kroha', _('Prizrak Kroha'));
+        o.description = _('Saving a different core replaces the installed core package.');
+        o.write = function (section_id, value) {
+            const current = uci.get('nikki', 'config', 'core') || 'mihomo';
+            if (value === current) {
+                return this.super('write', section_id, value);
+            }
+            ui.showModal(_('Replacing core'), [
+                E('p', { 'class': 'spinning' }, _('The core is being replaced. This can take a few minutes.'))
+            ]);
+            return nikki.switchCore(value).then(function (result) {
+                if (!result || !result.success) {
+                    throw new Error((result && result.error) ? result.error : _('Core switch failed'));
+                }
+            }).finally(function () {
+                ui.hideModal();
+            });
+        };
 
         o = s.option(form.Flag, 'core_only', _('Core Only'));
         o.rmempty = false;

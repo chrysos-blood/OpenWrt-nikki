@@ -60,7 +60,10 @@ jobs:
         env:
           ARCH: ${{ matrix.arch }}-${{ matrix.branch }}
           FEEDNAME: nikki
-          PACKAGES: mihomo-meta nikki luci-app-nikki
+          # mihomo-meta is named explicitly. prizrak-core and prizrak-kroha
+          # provide mihomo so nikki can install with only the chosen core.
+          # Without this name the SDK may pick another provider and skip mihomo-meta.
+          PACKAGES: mihomo-meta prizrak-core prizrak-kroha nikki luci-app-nikki
           NO_REFRESH_CHECK: true
 
       - name: upload

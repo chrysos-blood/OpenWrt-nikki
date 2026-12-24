@@ -195,6 +195,7 @@ return view.extend({
         o.placeholder = _('Unmodified');
 
         o = s.taboption('tun', form.ListValue, 'tun_stack', _('Stack'));
+        o.default = 'mips';
         o.optional = true;
         o.placeholder = _('Unmodified');
         o.value('system', 'System');

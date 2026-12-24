@@ -8,6 +8,24 @@ PROG="/usr/bin/mihomo"
 
 . "$IPKG_INSTROOT/etc/nikki/scripts/include.sh"
 
+# mihomo is the default. prizrak and kroha are optional binaries and do not
+# replace /usr/bin/mihomo.
+select_core() {
+	local core
+	config_get core "config" "core" "mihomo"
+	case "$core" in
+		prizrak)
+			PROG="/usr/libexec/prizrak-core"
+			;;
+		kroha)
+			PROG="/usr/libexec/prizrak-kroha"
+			;;
+		*)
+			PROG="/usr/bin/mihomo"
+			;;
+	esac
+}
+
 extra_command 'update_subscription' 'Update subscription by section id'
 extra_command 'clear_logs' 'Clear logs if size exceeds the limit'
 extra_command 'hwid_info' 'Print detected device identification (HWID) info as JSON'
@@ -38,6 +56,7 @@ start_service() {
 	prepare_files
 	# load config
 	config_load nikki
+	select_core
 	# check if enabled
 	local enabled
 	config_get_bool enabled "config" "enabled" 0

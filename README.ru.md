@@ -32,10 +32,10 @@
 ## Установка и обновление
 
 ```shell
-wget -O - https://github.com/Morningstar2808/OpenWrt-nikki/raw/refs/heads/main/install.sh | ash
+wget -O - https://github.com/chrysos-blood/OpenWrt-nikki/raw/refs/heads/main/install.sh | ash
 ```
 
-Скрипт определяет архитектуру маршрутизатора и ветку OpenWrt, загружает соответствующий пакет из последнего выпуска (включая предварительные версии) и устанавливает его. Повторный запуск скрипта — это способ обновления, и его можно повторять без опасений: затрагиваются только те пакеты, версия которых отличается от установленной, поэтому при запуске без изменений сервис остаётся без изменений, а не перезапускается.
+Скрипт определяет архитектуру маршрутизатора и ветку OpenWrt, загружает соответствующий пакет из последнего стабильного выпуска и устанавливает его. Предварительная версия ставится только с `--pre` или `--tag`. Повторный запуск скрипта — это способ обновления, и его можно повторять без опасений: затрагиваются только те пакеты, версия которых отличается от установленной, поэтому при запуске без изменений сервис остаётся без изменений, а не перезапускается.
 
 Переводы LuCI по умолчанию не устанавливаются — интерфейс остаётся на английском языке. Скрипт выводит список переводов, содержащихся в сборке.
 
@@ -49,11 +49,13 @@ wget -O - .../install.sh | ash -s -- --lang "ru zh-cn"
 wget -O - .../install.sh | ash -s -- --tag v1.27.0-rc2 --repo owner/repo
 # Переустановить, даже если версии совпадают
 wget -O - .../install.sh | ash -s -- --force
+# Ядро выбирается вопросом установщика или флагом
+wget -O - .../install.sh | ash -s -- --pre --core kroha
 # Справка
 wget -O - .../install.sh | ash -s -- --help
 ```
 
-Ядром всегда является `mihomo-meta`, собранный из тегированных выпусков MetaCubeX.
+Установщик спрашивает, какое ядро ставить: `mihomo-meta`, `prizrak-core` или `prizrak-kroha`. Пустой ответ — `mihomo-meta`. Флаг `--core mihomo`, `--core prizrak` или `--core kroha` (либо `NIKKI_CORE`) вопрос пропускает. Установка по умолчанию скачивает `nikki_mihomo_<arch>-<branch>.tar.gz`. Для Prizrak скачивается `nikki_prizrak_<arch>-<branch>.tar.gz`, для Kroha — `nikki_kroha_<arch>-<branch>.tar.gz`. В архиве только выбранное ядро, `nikki` и `luci-app-nikki`. Остальных ядер в загрузке нет. `mihomo-meta` собирается из гит-тега MetaCubeX. Пакеты Prizrak собираются из гит-тега Prizrak-Core `v1.19.35-r1`, не из чужих бинарников релиза. В LuCI пункт Core выбирает, какой установленный файл запускать. В Kroha нет gVisor и протоколов Tailscale, ZeroTier, EasyTier, OpenVPN, MASQUE, Mieru, Sudoku, TrustTunnel, ShadowQUIC, Snell, ShadowsocksR и AnyTLS; для неё стек TUN — `system` или `mips`. `/usr/bin/mihomo` остаётся пакетом Mihomo.
 
 ### Ручная установка
 
@@ -65,14 +67,15 @@ wget -O - .../install.sh | ash -s -- --help
 # 2. Скачайте nikki_<arch>-<branch>.tar.gz со страницы «Релизы»
 # 3. Распакуйте и установите
 tar -x -z -f nikki_<arch>-<branch>.tar.gz
-opkg install ./*.ipk                      # OpenWrt 24.10
-apk add --allow-untrusted ./*.apk         # OpenWrt 25.12
+# Обычный набор. prizrak-core и prizrak-kroha необязательны.
+opkg install ./mihomo-meta_*.ipk ./nikki_*.ipk ./luci-app-nikki_*.ipk   # OpenWrt 24.10
+apk add --allow-untrusted ./mihomo-meta-*.apk ./nikki-*.apk ./luci-app-nikki-*.apk   # OpenWrt 25.12
 ```
 
 ## Удаление и сброс настроек
 
 ```shell
-wget -O - https://github.com/Morningstar2808/OpenWrt-nikki/raw/refs/heads/main/uninstall.sh | ash
+wget -O - https://github.com/chrysos-blood/OpenWrt-nikki/raw/refs/heads/main/uninstall.sh | ash
 ```
 
 ## Как использовать
