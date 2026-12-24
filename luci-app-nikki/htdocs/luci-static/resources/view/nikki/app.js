@@ -127,7 +127,7 @@ return view.extend({
         o.value('mihomo', _('Mihomo'));
         o.value('prizrak', _('Prizrak-Core'));
         o.value('kroha', _('Prizrak Kroha'));
-        o.description = _('Mihomo is the default core. Saving a different core removes the previous core package, downloads only the new core package from this release, installs it, and starts the service. If the download or install fails, the previous core package is restored from the same release when possible. Kroha has no gVisor and no Tailscale, ZeroTier, EasyTier, OpenVPN, MASQUE, Mieru, Sudoku, TrustTunnel, ShadowQUIC, Snell, ShadowsocksR or AnyTLS. With Kroha, set the TUN stack to system or mips.');
+        o.description = _('Saving a different core replaces the installed core package.');
         o.write = function (section_id, value) {
             const current = uci.get('nikki', 'config', 'core') || 'mihomo';
             if (value === current) {
