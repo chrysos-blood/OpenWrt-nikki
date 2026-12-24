@@ -50,7 +50,7 @@ jobs:
       - name: source packages and release wiring
         run: |
           set -eu
-          test "$(sed -n 's/^PKG_VERSION:=//p' luci-app-nikki/Makefile)" = "1.27.10"
+          test "$(sed -n 's/^PKG_VERSION:=//p' luci-app-nikki/Makefile)" = "1.27.11"
           grep -q 'timeout: 600000' luci-app-nikki/htdocs/luci-static/resources/tools/nikki.js
           grep -q 'The core is being replaced' luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js
           grep -q 'Saving a different core replaces the installed core package.' luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js
