@@ -107,7 +107,12 @@ jobs:
             echo "::error::subscription User Agent must keep only nikki-openwrt"
             exit 1
           fi
-          grep -q "option 'ui_url' 'https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip'" nikki/files/nikki.conf
+          grep -q "option 'ui_url' 'https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages.zip'" nikki/files/nikki.conf
+          grep -q "option 'ipv6_proxy' '0'" nikki/files/nikki.conf
+          if grep -q "option 'tun_enabled'" nikki/files/nikki.conf; then
+            echo "::error::TUN Enable must stay unset so the fresh install shows Unmodified"
+            exit 1
+          fi
           grep -q "option 'tun_stack' 'mips'" nikki/files/nikki.conf
           grep -q "option 'core' 'mihomo'" nikki/files/nikki.conf
           grep -q 'PROG="/usr/bin/mihomo"' nikki/files/nikki.init
