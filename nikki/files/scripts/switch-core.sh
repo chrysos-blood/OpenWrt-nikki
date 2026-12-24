@@ -45,11 +45,12 @@ installed_app_version() {
 		opkg list-installed luci-app-nikki 2>/dev/null | awk '$1 == "luci-app-nikki" { print $3; exit }'
 		return
 	fi
-	apk list --installed luci-app-nikki 2>/dev/null | awk '{
-		for (i = 1; i <= NF; i++) {
-			if ($i ~ /^[0-9]/) { print $i; exit }
-		}
-	}'
+	# Same listing the status page uses. apk prints either
+	# "luci-app-nikki-1.27.8-r1 ..." or "luci-app-nikki 1.27.8-r1".
+	apk list -I luci-app-nikki 2>/dev/null | awk '
+		$1 == "luci-app-nikki" { print $2; exit }
+		$1 ~ /^luci-app-nikki-[0-9]/ { sub(/^luci-app-nikki-/, "", $1); print $1; exit }
+	'
 }
 
 package_installed() {

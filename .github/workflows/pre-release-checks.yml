@@ -26,6 +26,19 @@ jobs:
           sh -n nikki/files/uci-defaults/migrate.sh
           sh -n nikki/files/scripts/include.sh
           sh -n nikki/files/scripts/switch-core.sh
+          line='luci-app-nikki-1.27.8-r1 aarch64_cortex-a53 {luci-app-nikki} (GPL-3.0) [installed]'
+          old="$(printf '%s\n' "$line" | awk '{ for (i = 1; i <= NF; i++) { if ($i ~ /^[0-9]/) { print $i; exit } } }')"
+          test -z "$old"
+          new="$(printf '%s\n' "$line" | awk '
+            $1 == "luci-app-nikki" { print $2; exit }
+            $1 ~ /^luci-app-nikki-[0-9]/ { sub(/^luci-app-nikki-/, "", $1); print $1; exit }
+          ')"
+          test "$new" = "1.27.8-r1"
+          grep -q 'apk list -I luci-app-nikki' nikki/files/scripts/switch-core.sh
+          if grep -q 'apk list --installed luci-app-nikki' nikki/files/scripts/switch-core.sh; then
+            echo "::error::switch-core.sh must read the same apk listing as the status page"
+            exit 1
+          fi
 
   packaging:
     name: packaging
@@ -37,7 +50,7 @@ jobs:
       - name: source packages and release wiring
         run: |
           set -eu
-          test "$(sed -n 's/^PKG_VERSION:=//p' luci-app-nikki/Makefile)" = "1.27.8"
+          test "$(sed -n 's/^PKG_VERSION:=//p' luci-app-nikki/Makefile)" = "1.27.9"
           for f in prizrak-core/Makefile prizrak-kroha/Makefile; do
             grep -q '^PKG_SOURCE_PROTO:=git$' "$f"
             grep -q '^PKG_SOURCE_URL:=https://github.com/legiz-ru/Prizrak-Core.git$' "$f"
