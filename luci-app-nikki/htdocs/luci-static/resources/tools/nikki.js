@@ -118,7 +118,21 @@ return baseclass.extend({
     },
 
     switchCore: function (core) {
-        return callNikkiSwitchCore(core);
+        // The default LuCI RPC timeout is 20 seconds. Replacing a core
+        // downloads and installs a package, which takes longer than that.
+        const msg = {
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'call',
+            params: [ rpc.getSessionID(), 'luci.nikki', 'switch_core', { core: core } ]
+        };
+        return request.post(rpc.getBaseURL(), msg, { timeout: 600000, credentials: true }).then(function (res) {
+            const reply = res.json();
+            const result = reply && reply.result;
+            if (!Array.isArray(result) || result[0] !== 0)
+                throw new Error(_('Core switch failed'));
+            return result[1] || {};
+        });
     },
 
     writefile: function (path, data, mode) {

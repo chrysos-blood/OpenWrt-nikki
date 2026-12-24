@@ -3,6 +3,7 @@
 'require view';
 'require uci';
 'require poll';
+'require ui';
 'require tools.nikki as nikki';
 
 function renderStatus(running) {
@@ -133,10 +134,15 @@ return view.extend({
             if (value === current) {
                 return this.super('write', section_id, value);
             }
+            ui.showModal(_('Replacing core'), [
+                E('p', { 'class': 'spinning' }, _('The core is being replaced. This can take a few minutes.'))
+            ]);
             return nikki.switchCore(value).then(function (result) {
                 if (!result || !result.success) {
                     throw new Error((result && result.error) ? result.error : _('Core switch failed'));
                 }
+            }).finally(function () {
+                ui.hideModal();
             });
         };
 
